@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administración de propiedades</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--soft:light-dark(#f4f6f9,#171b22);--line:light-dark(#e3e7ee,#2a303a);--ink:light-dark(#10141a,#eef1f5);--mut:light-dark(#5b6472,#9aa4b2);--blue:#0a5cff;--red:#e6261f;--amber:#ffb400;--green:#00a05a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em}h1{font-size:clamp(28px,4vw,40px);font-weight:800}h2{font-size:22px;font-weight:800}h3{font-size:17px}
+a{color:var(--blue)}button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.link{background:none;border:0;color:var(--blue);padding:0 4px;min-height:auto}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
+input,select,textarea{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.mut{color:var(--mut)}.small{font-size:14px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--soft)}
+.p-red{background:#ffe1df;color:#9b130e}.p-green{background:#d7f5e6;color:#00663a}.p-amber{background:#fff1cc;color:#7a5600}.p-blue{background:#dde8ff;color:#0838a8}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:600}
+tr.click{cursor:pointer}tr.click:hover{background:var(--soft)}
+.num{text-align:right;white-space:nowrap}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff}
+header .wrap{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap}
+header b{font-size:19px;font-weight:800;margin-right:auto}
+header nav{display:flex;gap:4px;flex-wrap:wrap}
+header nav a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600}
+header nav a.on{background:rgba(255,255,255,.2)}
+#q{max-width:260px;background:#fff;color:#10141a;border:0}
+main{padding-block:28px 60px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:9}
+dialog{border:0;border-radius:14px;padding:20px;width:min(560px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+</style>
+<header id="hdr" hidden><div class="wrap">
+  <b>Propiedades</b>
+  <nav id="nav"><a href="#inicio">Inicio</a><a href="#inmuebles">Inmuebles</a><a href="#personas">Personas</a></nav>
+  <input id="q" type="search" placeholder="Buscar nombre, CI o dirección" aria-label="Buscar">
+  <button id="salir" class="link" style="color:#fff">Salir</button>
+</div></header>
+
+<main class="wrap" id="app"><p class="mut">Cargando…</p></main>
+
+<section id="login" class="wrap" hidden style="max-width:420px;padding-block:12vh">
+  <h1>Propiedades</h1>
+  <p class="mut">Ingresá con tu usuario.</p>
+  <form id="flogin">
+    <label for="lmail">Mail</label><input id="lmail" type="email" autocomplete="username" required>
+    <label for="lpass">Contraseña</label><input id="lpass" type="password" autocomplete="current-password" required>
+    <p id="lerr" style="color:var(--red)"></p>
+    <button class="pri" style="width:100%">Entrar</button>
+  </form>
+</section>
+
+<dialog id="dlg"><form id="dform" method="dialog"></form></dialog>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const SB_URL='https://frpmuxyerfiambngdvdh.supabase.co';
+const SB_KEY='sb_publishable_lcX95uJUasTaFFR6FVKxxQ_M9fv_Q__';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>n==null?'':'$'+Number(n).toLocaleString('es-UY',{maximumFractionDigits:0});
+const fdate=s=>{if(!s)return'';const [y,m,d]=String(s).slice(0,10).split('-');return `${d}/${m}/${y}`};
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)};
+const fail=e=>{console.error(e);toast('Error: '+(e.message||e))};
+const estPill=e=>{e=e||'';const c=/sin pagar/i.test(e)?'p-red':/atraso/i.test(e)?'p-amber':/pagada/i.test(e)?'p-green':'';return `<span class="pill ${c}">${esc(e||'—')}</span>`};
+const COBRO=['Pendiente de avisar','Avisado','Cobrado'];
+
+async function q(p){const {data,error}=await p;if(error)throw error;return data}
+
+/* ---------- formularios genéricos ---------- */
+function form(title,fields,vals={},onSave,extra=''){
+  const f=$('#dform');
+  f.innerHTML=`<h2>${esc(title)}</h2>`+fields.map(([k,lab,type,opts])=>{
+    const v=vals[k]??'';
+    if(type==='select')return `<label for="f_${k}">${esc(lab)}</label><select id="f_${k}" name="${k}">${opts.map(([ov,ol])=>`<option value="${esc(ov)}" ${String(ov)===String(v)?'selected':''}>${esc(ol)}</option>`).join('')}</select>`;
+    if(type==='check')return `<label><input type="checkbox" id="f_${k}" name="${k}" style="width:auto;min-height:auto" ${v?'checked':''}> ${esc(lab)}</label>`;
+    if(type==='area')return `<label for="f_${k}">${esc(lab)}</label><textarea id="f_${k}" name="${k}" rows="3">${esc(v)}</textarea>`;
+    return `<label for="f_${k}">${esc(lab)}</label><input id="f_${k}" name="${k}" type="${type||'text'}" value="${esc(v)}" ${type==='number'?'step="any"':''}>`;
+  }).join('')+extra+`<div class="row" style="margin-top:18px;justify-content:flex-end"><button value="cancel" formnovalidate>Cancelar</button><button class="pri" value="ok">Guardar</button></div>`;
+  const d=$('#dlg');d.showModal();
+  d.onclose=async()=>{if(d.returnValue!=='ok')return;const o={};for(const [k,,type] of fields){const el=f.elements[k];let v=type==='check'?el.checked:el.value.trim();if(v===''&&type!=='check')v=null;o[k]=v}try{await onSave(o);toast('Guardado');route()}catch(e){fail(e)}};
+}
+
+/* ---------- datos comunes ---------- */
+let cachePersonas=null;
+async function personas(){if(!cachePersonas)cachePersonas=await q(sb.from('personas').select('id,nombre,ci,es_propietario,es_inquilino').order('nombre'));return cachePersonas}
+const optsPersonas=async(filter)=>[['','— sin asignar —'],...(await personas()).filter(filter||(()=>true)).map(p=>[p.id,p.nombre+(p.ci?' · CI '+p.ci:'')])];
+
+/* ---------- INICIO ---------- */
+async function vInicio(){
+  const hoy=today();
+  const [pend,contr,atr]=await Promise.all([
+    q(sb.from('v_pendientes').select('*').order('limite_pago')),
+    q(sb.from('contratos').select('id,fecha_fin,inmueble_id,inmuebles(direccion),personas(nombre)').eq('activo',true).not('fecha_fin','is',null).lte('fecha_fin',addDays(hoy,60)).order('fecha_fin')),
+    q(sb.from('pagos_alquiler').select('id,periodo,monto,estado,contratos(inmueble_id,inmuebles(direccion),personas(nombre))').neq('estado','Pagado').lt('periodo',hoy).order('periodo'))
+  ]);
+  const porProp={};for(const f of pend){const k=f.propietario||'Sin propietario asignado';(porProp[k]=porProp[k]||{p:f,items:[]}).items.push(f)}
+  const tot=pend.reduce((a,b)=>a+Number(b.importe||0),0);
+  const sinAvisar=pend.filter(f=>f.cobro==='Pendiente de avisar').length;
+  const grupos=Object.entries(porProp).sort((a,b)=>b[1].items.reduce((s,x)=>s+ +x.importe,0)-a[1].items.reduce((s,x)=>s+ +x.importe,0));
+  app.innerHTML=`
+  <style>.kpi{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));margin:18px 0 26px}.kpi div{background:var(--soft);border-radius:12px;padding:14px 16px}.kpi b{display:block;font-size:30px;font-weight:800}.grp h3{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}.grp h3 span{margin-left:auto}</style>
+  <h1>${pend.length?`Tenés ${money(tot)} para cobrar en ${grupos.length} propietario${grupos.length>1?'s':''}`:'No hay facturas sin pagar'}</h1>
+  <div class="kpi">
+    <div><b>${pend.length}</b>facturas sin pagar</div>
+    <div><b style="color:var(--red)">${sinAvisar}</b>sin avisar al propietario</div>
+    <div><b>${contr.length}</b>contratos vencen en 60 días</div>
+    <div><b>${atr.length}</b>alquileres atrasados</div>
+  </div>
+  ${grupos.map(([nom,g])=>{const st=g.items.reduce((s,x)=>s+ +x.importe,0);return `
+  <div class="card grp" style="margin-bottom:14px">
+    <h3>${g.p.propietario_id?`<a href="#persona-${g.p.propietario_id}">${esc(nom)}</a>`:esc(nom)} <span>${money(st)}</span></h3>
+    <p class="small mut">${g.p.telefono?'Tel. '+esc(g.p.telefono)+' · ':''}${g.p.email?esc(g.p.email):'Sin mail cargado'}</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Inmueble</th><th>Tributo</th><th class="num">Importe</th><th>Límite</th><th>Estado</th><th>Cobro</th></tr></thead><tbody>
+    ${g.items.map(f=>`<tr><td>${f.inmueble_id?`<a href="#inmueble-${f.inmueble_id}">${esc(f.direccion)}</a>`:esc('Cuenta '+f.numero)}</td><td>${esc(f.tipo)}</td><td class="num">${money(f.importe)}</td><td>${fdate(f.limite_pago)}</td><td>${estPill(f.estado)}</td>
+      <td><select data-cobro="${esc(f.factura_id)}" aria-label="Cobro">${['',...COBRO].map(c=>`<option ${c===(f.cobro||'')?'selected':''}>${esc(c)}</option>`).join('')}</select></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="row" style="margin-top:10px"><button data-msg="${esc(nom)}">Copiar mensaje de cobro</button></div>
+  </div>`}).join('')}
+  ${contr.length?`<h2 style="margin-top:28px">Contratos por vencer</h2><div class="scroll"><table class="stack"><thead><tr><th>Inmueble</th><th>Inquilino</th><th>Vence</th></tr></thead><tbody>${contr.map(c=>`<tr class="click" data-go="#inmueble-${c.inmueble_id}"><td>${esc(c.inmuebles?.direccion)}</td><td>${esc(c.personas?.nombre)}</td><td>${fdate(c.fecha_fin)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${atr.length?`<h2 style="margin-top:28px">Alquileres atrasados</h2><div class="scroll"><table class="stack"><thead><tr><th>Inmueble</th><th>Inquilino</th><th>Mes</th><th class="num">Monto</th></tr></thead><tbody>${atr.map(a=>`<tr class="click" data-go="#inmueble-${a.contratos?.inmueble_id}"><td>${esc(a.contratos?.inmuebles?.direccion)}</td><td>${esc(a.contratos?.personas?.nombre)}</td><td>${fdate(a.periodo).slice(3)}</td><td class="num">${money(a.monto)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+  app.querySelectorAll('[data-cobro]').forEach(s=>s.onchange=async()=>{try{await q(sb.from('facturas_servicio').update({cobro:s.value||null}).eq('id',s.dataset.cobro));toast('Cobro actualizado')}catch(e){fail(e)}});
+  app.querySelectorAll('[data-msg]').forEach(b=>b.onclick=async()=>{const g=porProp[b.dataset.msg];const st=g.items.reduce((s,x)=>s+ +x.importe,0);
+    const nombre=b.dataset.msg.split(' ').slice(-1)[0];
+    const txt=`Hola ${nombre}, ¿cómo estás? Te escribo por las facturas de la Intendencia de tus inmuebles que están pendientes de pago:\n\n`+g.items.map(f=>`• ${f.direccion||'Cuenta '+f.numero} – ${f.tipo==='TD'?'Tributos Domiciliarios':f.tipo==='TS'?'Tarifa de Saneamiento':f.tipo}: ${money(f.importe)} (límite ${fdate(f.limite_pago)})`).join('\n')+`\n\nTotal: ${money(st)}. ¿Me confirmás cuando puedas así lo dejamos al día antes del vencimiento? Gracias!\nFlo`;
+    try{await navigator.clipboard.writeText(txt);toast('Mensaje copiado')}catch{form('Mensaje de cobro',[['t','Copiá este texto','area']],{t:txt},()=>{})}});
+  bindGo();
+}
+
+/* ---------- INMUEBLES ---------- */
+async function vInmuebles(){
+  const rows=await q(sb.from('inmuebles').select('id,codigo,direccion,padron,departamento,personas(nombre)').order('codigo'));
+  app.innerHTML=`<div class="row" style="justify-content:space-between"><h1>Inmuebles <span class="mut" style="font-size:20px">${rows.length}</span></h1><button class="pri" id="nuevo">Nuevo inmueble</button></div>
+  <input id="filt" placeholder="Filtrar por dirección, padrón o propietario" style="margin:10px 0 14px">
+  <div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Dirección</th><th>Padrón</th><th>Propietario</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  const draw=t=>{t=(t||'').toLowerCase();$('#tb').innerHTML=rows.filter(r=>!t||[r.direccion,r.padron,r.personas?.nombre].join(' ').toLowerCase().includes(t)).map(r=>`<tr class="click" data-go="#inmueble-${r.id}"><td>${esc(r.codigo)}</td><td>${esc(r.direccion)}${r.departamento!=='Montevideo'?` <span class="pill">${esc(r.departamento)}</span>`:''}</td><td>${esc(r.padron)}</td><td>${esc(r.personas?.nombre)}</td></tr>`).join('');bindGo()};
+  draw();$('#filt').oninput=e=>draw(e.target.value);
+  $('#nuevo').onclick=()=>editInmueble({});
+}
+async function editInmueble(v){
+  form(v.id?'Editar inmueble':'Nuevo inmueble',[['direccion','Dirección'],['padron','Padrón'],['departamento','Departamento'],['propietario_id','Propietario','select',await optsPersonas()],['notas','Notas','area']],{departamento:'Montevideo',...v},async o=>{
+    if(v.id)await q(sb.from('inmuebles').update(o).eq('id',v.id));else{const r=await q(sb.from('inmuebles').insert(o).select('id').single());location.hash='inmueble-'+r.id}});
+}
+async function vInmueble(id){
+  const [i,cuentas,contratos,docs]=await Promise.all([
+    q(sb.from('inmuebles').select('*,personas(id,nombre,ci,telefono,email)').eq('id',id).single()),
+    q(sb.from('cuentas_servicio').select('*,facturas_servicio(vencimiento,limite_pago,importe,estado,fecha_pago,cobro)').eq('inmueble_id',id).order('proveedor')),
+    q(sb.from('contratos').select('*,personas(id,nombre,ci),pagos_alquiler(*)').eq('inmueble_id',id).order('fecha_inicio',{ascending:false})),
+    q(sb.from('documentos').select('*').eq('inmueble_id',id).order('created_at',{ascending:false}))
+  ]);
+  const p=i.personas;
+  app.innerHTML=`<p><a href="#inmuebles">← Inmuebles</a></p>
+  <div class="row" style="justify-content:space-between"><h1>${esc(i.direccion)}</h1><button id="ed">Editar</button></div>
+  <p class="mut">N° ${esc(i.codigo)} · Padrón ${esc(i.padron||'—')} · ${esc(i.departamento)}</p>
+  ${i.notas?`<p>${esc(i.notas)}</p>`:''}
+  <div class="grid" style="margin:18px 0">
+    <div class="card"><h3>Propietario</h3>${p?`<p><a href="#persona-${p.id}">${esc(p.nombre)}</a><br><span class="mut small">${p.ci?'CI '+esc(p.ci)+' · ':''}${esc(p.telefono||'')} ${esc(p.email||'')}</span></p>`:'<p class="mut">Sin asignar</p>'}</div>
+    <div class="card"><h3>Inquilino actual</h3>${(()=>{const c=contratos.find(c=>c.activo);return c?`<p>${c.personas?`<a href="#persona-${c.personas.id}">${esc(c.personas.nombre)}</a>`:'—'}<br><span class="mut small">${money(c.monto_alquiler)} ${esc(c.moneda)} · hasta ${fdate(c.fecha_fin)||'—'}</span></p>`:'<p class="mut">Sin contrato activo</p>'})()}</div>
+  </div>
+  <h2>Servicios y tributos</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Proveedor</th><th>Tipo</th><th>Cuenta</th><th>Última factura</th><th class="num">Importe</th><th>Estado</th></tr></thead><tbody>
+  ${cuentas.map(c=>{const f=(c.facturas_servicio||[]).sort((a,b)=>(b.vencimiento||'').localeCompare(a.vencimiento||''))[0];return `<tr><td>${esc(c.proveedor)}</td><td>${esc(c.tipo)}</td><td>${esc(c.numero)}${c.notas?`<br><span class="small" style="color:var(--red)">${esc(c.notas)}</span>`:''}</td><td>${f?fdate(f.vencimiento):''}</td><td class="num">${f?money(f.importe):''}</td><td>${f?estPill(f.estado):'<span class="mut small">Sin datos</span>'}</td></tr>`}).join('')||'<tr><td colspan="6" class="mut">Sin cuentas cargadas</td></tr>'}
+  </tbody></table></div>
+  <p><button id="addc">Agregar cuenta (UTE, OSE, Antel, gastos comunes…)</button></p>
+  <h2 style="margin-top:28px">Contratos y alquileres</h2>
+  ${contratos.map(c=>`<div class="card" style="margin-bottom:12px">
+    <div class="row" style="justify-content:space-between"><h3>${c.personas?esc(c.personas.nombre):'Inquilino sin asignar'} ${c.activo?'<span class="pill p-green">Activo</span>':'<span class="pill">Terminado</span>'}</h3><button class="link" data-edc="${c.id}">Editar</button></div>
+    <p class="small mut">${fdate(c.fecha_inicio)} → ${fdate(c.fecha_fin)||'sin fecha'} · ${money(c.monto_alquiler)} ${esc(c.moneda)} · paga el día ${esc(c.dia_pago||'—')}${c.garantia?' · Garantía: '+esc(c.garantia):''}</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Mes</th><th class="num">Monto</th><th>Pagado el</th><th>Estado</th></tr></thead><tbody>
+    ${(c.pagos_alquiler||[]).sort((a,b)=>b.periodo.localeCompare(a.periodo)).map(x=>`<tr class="click" data-edp="${x.id}" data-c="${c.id}"><td>${fdate(x.periodo).slice(3)}</td><td class="num">${money(x.monto)}</td><td>${fdate(x.fecha_pago)}</td><td><span class="pill ${x.estado==='Pagado'?'p-green':x.estado==='Atrasado'?'p-red':'p-amber'}">${esc(x.estado)}</span></td></tr>`).join('')||'<tr><td colspan="4" class="mut">Sin pagos registrados</td></tr>'}
+    </tbody></table></div>
+    <p><button data-pago="${c.id}" data-monto="${c.monto_alquiler??''}">Registrar pago de alquiler</button></p>
+  </div>`).join('')||'<p class="mut">Sin contratos.</p>'}
+  <p><button id="addk">Nuevo contrato</button></p>
+  ${docsHTML(docs)}`;
+  $('#ed').onclick=()=>editInmueble(i);
+  $('#addc').onclick=()=>form('Agregar cuenta',[['proveedor','Proveedor','select',['UTE','OSE','Antel','Gastos comunes','Intendencia','ANEP','Otro'].map(x=>[x,x])],['tipo','Tipo (ej. Luz, Agua, TD, Contribución)'],['numero','Número de cuenta'],['notas','Notas','area']],{},async o=>q(sb.from('cuentas_servicio').insert({...o,inmueble_id:id})));
+  const editC=async c=>form(c.id?'Editar contrato':'Nuevo contrato',[['inquilino_id','Inquilino','select',await optsPersonas()],['fecha_inicio','Inicio','date'],['fecha_fin','Fin','date'],['monto_alquiler','Alquiler mensual','number'],['moneda','Moneda','select',[['UYU','Pesos'],['USD','Dólares'],['UI','UI']]],['dia_pago','Día de pago','number'],['garantia','Garantía'],['activo','Contrato activo','check'],['notas','Notas','area']],{activo:true,moneda:'UYU',...c},async o=>{
+      if(o.inquilino_id)await q(sb.from('personas').update({es_inquilino:true}).eq('id',o.inquilino_id));
+      if(c.id)await q(sb.from('contratos').update(o).eq('id',c.id));else await q(sb.from('contratos').insert({...o,inmueble_id:id}))},
+      `<p class="small mut">¿El inquilino no está en la lista? Crealo primero en Personas.</p>`);
+  $('#addk').onclick=()=>editC({});
+  app.querySelectorAll('[data-edc]').forEach(b=>b.onclick=()=>{const c=contratos.find(x=>x.id===b.dataset.edc);const {personas:_,pagos_alquiler:__,...rest}=c;editC(rest)});
+  const editP=(cid,v)=>form(v.id?'Editar pago':'Registrar pago',[['periodo','Mes (cualquier día del mes)','date'],['monto','Monto','number'],['fecha_pago','Fecha de pago','date'],['estado','Estado','select',[['Pagado','Pagado'],['Pendiente','Pendiente'],['Atrasado','Atrasado']]],['notas','Notas','area']],v,async o=>{
+      if(o.periodo)o.periodo=o.periodo.slice(0,8)+'01';
+      if(v.id)await q(sb.from('pagos_alquiler').update(o).eq('id',v.id));else await q(sb.from('pagos_alquiler').upsert({...o,contrato_id:cid},{onConflict:'contrato_id,periodo'}))});
+  app.querySelectorAll('[data-pago]').forEach(b=>b.onclick=()=>editP(b.dataset.pago,{periodo:today(),fecha_pago:today(),estado:'Pagado',monto:b.dataset.monto||null}));
+  app.querySelectorAll('[data-edp]').forEach(r=>r.onclick=()=>{const c=contratos.find(x=>x.id===r.dataset.c);editP(c.id,c.pagos_alquiler.find(x=>x.id===r.dataset.edp))});
+  bindDocs({inmueble_id:id});
+}
+
+/* ---------- PERSONAS ---------- */
+async function vPersonas(){
+  const rows=await q(sb.from('personas').select('id,nombre,ci,telefono,email,es_propietario,es_inquilino').order('nombre'));
+  app.innerHTML=`<div class="row" style="justify-content:space-between"><h1>Personas <span class="mut" style="font-size:20px">${rows.length}</span></h1><button class="pri" id="nuevo">Nueva persona</button></div>
+  <input id="filt" placeholder="Filtrar por nombre, CI, teléfono o mail" style="margin:10px 0 14px">
+  <div class="scroll"><table class="stack"><thead><tr><th>Nombre</th><th>CI</th><th>Rol</th><th>Contacto</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  const draw=t=>{t=(t||'').toLowerCase();$('#tb').innerHTML=rows.filter(r=>!t||[r.nombre,r.ci,r.telefono,r.email].join(' ').toLowerCase().includes(t)).map(r=>`<tr class="click" data-go="#persona-${r.id}"><td>${esc(r.nombre)}</td><td>${esc(r.ci)}</td><td>${r.es_propietario?'<span class="pill p-blue">Propietario</span> ':''}${r.es_inquilino?'<span class="pill p-amber">Inquilino</span>':''}</td><td>${esc([r.telefono,r.email].filter(Boolean).join(' · '))}</td></tr>`).join('');bindGo()};
+  draw();$('#filt').oninput=e=>draw(e.target.value);
+  $('#nuevo').onclick=()=>editPersona({});
+}
+function editPersona(v){
+  form(v.id?'Editar persona':'Nueva persona',[['nombre','Nombre y apellido'],['ci','CI'],['telefono','Teléfono / WhatsApp'],['email','Mail','email'],['direccion','Dirección'],['es_propietario','Es propietario','check'],['es_inquilino','Es inquilino','check'],['notas','Notas','area']],v,async o=>{
+    if(!o.nombre)throw new Error('Falta el nombre');cachePersonas=null;
+    if(v.id)await q(sb.from('personas').update(o).eq('id',v.id));else{const r=await q(sb.from('personas').insert(o).select('id').single());location.hash='persona-'+r.id}});
+}
+async function vPersona(id){
+  const [p,inm,con,docs]=await Promise.all([
+    q(sb.from('personas').select('*').eq('id',id).single()),
+    q(sb.from('inmuebles').select('id,direccion,padron').eq('propietario_id',id).order('codigo')),
+    q(sb.from('contratos').select('id,activo,fecha_fin,monto_alquiler,moneda,inmuebles(id,direccion)').eq('inquilino_id',id)),
+    q(sb.from('documentos').select('*').eq('persona_id',id).order('created_at',{ascending:false}))
+  ]);
+  const pend=await q(sb.from('v_pendientes').select('*').eq('propietario_id',id));
+  app.innerHTML=`<p><a href="#personas">← Personas</a></p>
+  <div class="row" style="justify-content:space-between"><h1>${esc(p.nombre)}</h1><button id="ed">Editar</button></div>
+  <p>${p.es_propietario?'<span class="pill p-blue">Propietario</span> ':''}${p.es_inquilino?'<span class="pill p-amber">Inquilino</span>':''}</p>
+  <div class="grid" style="margin:14px 0 22px">
+    <div class="card"><h3>Datos</h3><p class="small">CI: ${esc(p.ci||'—')}<br>Tel.: ${esc(p.telefono||'—')}<br>Mail: ${esc(p.email||'—')}<br>Dirección: ${esc(p.direccion||'—')}</p>${p.notas?`<p class="small mut">${esc(p.notas)}</p>`:''}</div>
+    <div class="card"><h3>Sin pagar</h3><p style="font-size:28px;font-weight:800;margin:0">${money(pend.reduce((a,b)=>a+ +b.importe,0))}</p><p class="small mut">${pend.length} factura${pend.length===1?'':'s'} de servicios</p></div>
+  </div>
+  ${inm.length?`<h2>Inmuebles (${inm.length})</h2><div class="scroll"><table class="stack"><thead><tr><th>Dirección</th><th>Padrón</th></tr></thead><tbody>${inm.map(r=>`<tr class="click" data-go="#inmueble-${r.id}"><td>${esc(r.direccion)}</td><td>${esc(r.padron)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${con.length?`<h2 style="margin-top:24px">Alquila</h2><div class="scroll"><table class="stack"><thead><tr><th>Inmueble</th><th>Alquiler</th><th>Vence</th><th>Estado</th></tr></thead><tbody>${con.map(c=>`<tr class="click" data-go="#inmueble-${c.inmuebles?.id}"><td>${esc(c.inmuebles?.direccion)}</td><td>${money(c.monto_alquiler)} ${esc(c.moneda)}</td><td>${fdate(c.fecha_fin)}</td><td>${c.activo?'Activo':'Terminado'}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${docsHTML(docs)}`;
+  $('#ed').onclick=()=>editPersona(p);
+  bindGo();bindDocs({persona_id:id});
+}
+
+/* ---------- DOCUMENTOS ---------- */
+function docsHTML(docs){return `<h2 style="margin-top:28px">Documentos</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Archivo</th><th>Subido</th><th></th></tr></thead><tbody>${docs.map(d=>`<tr><td>${esc(d.nombre)}</td><td>${fdate(d.created_at)}</td><td><button class="link" data-ver="${esc(d.storage_path)}">Abrir</button></td></tr>`).join('')||'<tr><td colspan="3" class="mut">Sin documentos</td></tr>'}</tbody></table></div>
+  <p><label for="up" style="display:inline">Subir archivo (contrato, factura, recibo): </label><input id="up" type="file" style="width:auto;min-height:auto;border:0"></p>`}
+function bindDocs(ref){
+  app.querySelectorAll('[data-ver]').forEach(b=>b.onclick=async()=>{try{const {data,error}=await sb.storage.from('documentos').createSignedUrl(b.dataset.ver,300);if(error)throw error;window.open(data.signedUrl,'_blank')}catch(e){fail(e)}});
+  const up=$('#up');if(up)up.onchange=async()=>{const f=up.files[0];if(!f)return;const key=(ref.inmueble_id||ref.persona_id)+'/'+Date.now()+'-'+f.name.replace(/[^\w.\-]/g,'_');
+    try{toast('Subiendo…');const {error}=await sb.storage.from('documentos').upload(key,f);if(error)throw error;await q(sb.from('documentos').insert({...ref,nombre:f.name,tipo:f.type,storage_path:key}));toast('Archivo subido');route()}catch(e){fail(e)}};
+  bindGo();
+}
+
+/* ---------- BUSCADOR ---------- */
+async function vBuscar(t){
+  const s='%'+t.replace(/[%,()]/g,' ')+'%';
+  const [ps,is,cs]=await Promise.all([
+    q(sb.from('personas').select('id,nombre,ci,telefono').or(`nombre.ilike.${s},ci.ilike.${s},telefono.ilike.${s},email.ilike.${s}`).limit(30)),
+    q(sb.from('inmuebles').select('id,direccion,padron,personas(nombre)').or(`direccion.ilike.${s},padron.ilike.${s}`).limit(30)),
+    q(sb.from('cuentas_servicio').select('numero,tipo,proveedor,inmueble_id,inmuebles(direccion)').ilike('numero',s).limit(20))
+  ]);
+  app.innerHTML=`<h1>Resultados para “${esc(t)}”</h1>
+  <h2>Personas (${ps.length})</h2>${ps.map(p=>`<p><a href="#persona-${p.id}">${esc(p.nombre)}</a> <span class="mut small">${p.ci?'CI '+esc(p.ci):''} ${esc(p.telefono||'')}</span></p>`).join('')||'<p class="mut">Ninguna</p>'}
+  <h2 style="margin-top:20px">Inmuebles (${is.length})</h2>${is.map(i=>`<p><a href="#inmueble-${i.id}">${esc(i.direccion)}</a> <span class="mut small">Padrón ${esc(i.padron||'—')} · ${esc(i.personas?.nombre||'')}</span></p>`).join('')||'<p class="mut">Ninguno</p>'}
+  ${cs.length?`<h2 style="margin-top:20px">Cuentas (${cs.length})</h2>${cs.map(c=>`<p>${c.inmueble_id?`<a href="#inmueble-${c.inmueble_id}">${esc(c.numero)}</a>`:esc(c.numero)} <span class="mut small">${esc(c.proveedor)} ${esc(c.tipo)} · ${esc(c.inmuebles?.direccion||'sin inmueble')}</span></p>`).join('')}`:''}`;
+}
+
+/* ---------- navegación ---------- */
+function bindGo(){app.querySelectorAll('[data-go]').forEach(r=>r.onclick=e=>{if(e.target.closest('a,button,select'))return;location.hash=r.dataset.go})}
+async function route(){
+  const h=location.hash.slice(1)||'inicio';
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h.split('-')[0]||(h.startsWith('inmueble-')&&a.getAttribute('href')==='#inmuebles')||(h.startsWith('persona-')&&a.getAttribute('href')==='#personas')));
+  try{
+    if(h.startsWith('inmueble-'))return await vInmueble(h.slice(9));
+    if(h.startsWith('persona-'))return await vPersona(h.slice(8));
+    if(h.startsWith('buscar-'))return await vBuscar(decodeURIComponent(h.slice(7)));
+    if(h==='inmuebles')return await vInmuebles();
+    if(h==='personas')return await vPersonas();
+    return await vInicio();
+  }catch(e){app.innerHTML=`<p style="color:var(--red)">No se pudo cargar: ${esc(e.message)}</p>`}
+}
+$('#q').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim())location.hash='buscar-'+encodeURIComponent(e.target.value.trim())};
+window.addEventListener('hashchange',route);
+
+/* ---------- sesión ---------- */
+async function show(session){
+  const ok=!!session;$('#login').hidden=ok;$('#hdr').hidden=!ok;app.hidden=!ok;
+  if(ok)route();
+}
+$('#flogin').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';const {error}=await sb.auth.signInWithPassword({email:$('#lmail').value.trim(),password:$('#lpass').value});if(error)$('#lerr').textContent='Mail o contraseña incorrectos'};
+$('#salir').onclick=()=>sb.auth.signOut();
+sb.auth.onAuthStateChange((_ev,session)=>show(session));
+
+}
+</script>
+</body>
+</html>
